@@ -111,23 +111,35 @@ export function TransactionForm({ initial, onDone }: { initial?: Transaction; on
         value={kind}
         onChange={pickKind}
         options={[
-          { value: 'expense', label: 'Expense' },
-          { value: 'income', label: 'Income' },
-          { value: 'savings', label: 'Savings' },
-          ...(initial ? [{ value: 'transfer' as Kind, label: 'Transfer' }] : []),
+          { value: 'expense', label: 'Expense', active: 'bg-rose-500 text-white shadow-sm' },
+          { value: 'income', label: 'Income', active: 'bg-emerald-500 text-white shadow-sm' },
+          { value: 'savings', label: 'Savings', active: 'bg-indigo-500 text-white shadow-sm' },
+          ...(initial ? [{ value: 'transfer' as Kind, label: 'Transfer', active: 'bg-slate-600 text-white shadow-sm' }] : []),
         ]}
       />
+      <p className="text-xs text-slate-500">
+        {{
+          expense: 'Money you spent.',
+          income: 'Money you received (paychecks are added automatically by a recurring rule).',
+          savings: 'Money you set aside: reserves, stocks, retirement.',
+          transfer: 'Moving money between your own accounts. Ignored in all totals.',
+        }[kind]}
+      </p>
 
-      <input
-        className="input text-2xl font-semibold"
-        inputMode="decimal"
-        placeholder="0.00"
-        autoFocus
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        aria-label="Amount"
-      />
+      <Field label="Amount ($)">
+        <input
+          className="input text-2xl font-semibold"
+          inputMode="decimal"
+          placeholder="0.00"
+          autoFocus
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+      </Field>
 
+      {kind !== 'transfer' && (
+        <div className="text-sm font-medium text-slate-600">Category <span className="font-normal text-slate-400">(tap one)</span></div>
+      )}
       {kind !== 'transfer' && (
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
@@ -161,7 +173,7 @@ export function TransactionForm({ initial, onDone }: { initial?: Transaction; on
       )}
 
       <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-slate-600">Details</summary>
+        <summary className="cursor-pointer text-sm font-medium text-slate-600">More details <span className="font-normal text-slate-400">(account, income type, payroll)</span></summary>
         <div className="mt-3 space-y-3">
           <Field label="Account">
             <select className="input" value={accountId ?? ''} onChange={(e) => setAccountId(e.target.value || null)}>

@@ -17,10 +17,19 @@ export default function Settings() {
   const { session } = useAuth()
   return (
     <div className="space-y-4">
-      <PageHeader title="Settings" />
-      <section className="card flex flex-wrap items-center justify-between gap-2">
+      <PageHeader
+        title="Settings" icon="⚙️" subtitle="Categories, extra-paycheck split, and your data"
+        help={
+          <ul>
+            <li><b>Categories</b> are the labels on every transaction. Edit a name and click away to save it, pick a color, use ↑ ↓ to reorder, or archive one to hide it without losing history. Deleting leaves old transactions uncategorized.</li>
+            <li><b>Extra paycheck split</b> is your default plan for a 3rd paycheck (for example 40% personal, 30% car fund, 30% stocks). It is only a suggestion when you allocate.</li>
+            <li><b>Export</b> downloads all your data so you always have a backup.</li>
+          </ul>
+        }
+      />
+      <section className="card flex flex-wrap items-center justify-between gap-2 border-t-4 border-t-slate-300">
         <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Signed in as</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">👤 Signed in as</div>
           <div className="font-medium">{session?.user.email}</div>
         </div>
         <button className="btn" onClick={() => db().auth.signOut()}>Sign out</button>
@@ -62,8 +71,13 @@ function CategorySection({ kind, title }: { kind: CategoryKind; title: string })
   }
 
   return (
-    <section className="card space-y-2">
-      <h2 className="font-semibold">{title}</h2>
+    <section className={`card space-y-2 border-t-4 ${kind === 'expense' ? 'border-t-rose-500' : kind === 'income' ? 'border-t-emerald-500' : 'border-t-indigo-500'}`}>
+      <div>
+        <h2 className="font-semibold">{kind === 'expense' ? '🛒' : kind === 'income' ? '💵' : '🏦'} {title}</h2>
+        <p className="text-xs text-slate-500">
+          {kind === 'expense' ? 'What you spend money on.' : kind === 'income' ? 'Where money comes from.' : 'Where saved money goes (reserves, retirement, stocks).'}
+        </p>
+      </div>
       {all.map((c, i) => (
         <div key={c.id} className={`flex items-center gap-2 ${c.archived ? 'opacity-50' : ''}`}>
           <input type="color" className="h-9 w-9 shrink-0 cursor-pointer rounded border border-slate-300" value={c.color}
@@ -102,8 +116,8 @@ function ExtraSplit() {
   const total = rows.reduce((s, r) => s + (Number(r.percent) || 0), 0)
 
   return (
-    <section className="card space-y-2">
-      <h2 className="font-semibold">Extra paycheck: suggested split</h2>
+    <section className="card space-y-2 border-t-4 border-t-amber-500">
+      <h2 className="font-semibold">🎁 Extra paycheck: suggested split</h2>
       <p className="text-sm text-slate-500">
         Used by “Apply suggested split” when you allocate a 3rd paycheck. For example Personal, Car down payment fund, Stocks / savings.
       </p>
@@ -138,8 +152,11 @@ function ExportSection() {
   }
 
   return (
-    <section className="card space-y-3">
-      <h2 className="font-semibold">Export</h2>
+    <section className="card space-y-3 border-t-4 border-t-slate-400">
+      <div>
+        <h2 className="font-semibold">💾 Export / backup</h2>
+        <p className="text-xs text-slate-500">Download your data. JSON has everything; CSV opens in Excel or Google Sheets.</p>
+      </div>
       <button className="btn w-full" disabled={busy}
         onClick={() => run(async () => download('finance-tracker.json', JSON.stringify(await exportAll(), null, 2), 'application/json'))}>
         Export everything (JSON)

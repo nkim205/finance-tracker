@@ -68,7 +68,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Segmented<T extends string>({
   value, options, onChange,
-}: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+}: { value: T; options: { value: T; label: string; active?: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="inline-flex w-full rounded-lg bg-slate-100 p-1">
       {options.map((o) => (
@@ -76,7 +76,7 @@ export function Segmented<T extends string>({
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${value === o.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+          className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${value === o.value ? (o.active ?? 'bg-white text-slate-900 shadow-sm') : 'text-slate-500'}`}
         >
           {o.label}
         </button>
@@ -109,25 +109,95 @@ export function ProgressBar({ value, max, color = '#6366f1', redWhenOver = true 
   )
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+/** Page title with an icon, a one-line purpose, an optional "how this works" box, and action buttons on the right. */
+export function PageHeader({ title, icon, subtitle, help, children }: {
+  title: string; icon?: string; subtitle?: string; help?: ReactNode; children?: ReactNode
+}) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-xl font-bold">{title}</h1>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+            {icon && <span aria-hidden>{icon}</span>}
+            {title}
+          </h1>
+          {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">{children}</div>
+      </div>
+      {help && <HelpBox>{help}</HelpBox>}
     </div>
   )
+}
+
+/** Collapsible explainer. Closed by default so it never gets in the way. */
+export function HelpBox({ title = 'How this works', children }: { title?: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-xl border border-sky-200 bg-sky-50 text-sm text-slate-700">
+      <summary className="cursor-pointer select-none px-3 py-2 font-medium text-sky-800 marker:content-none">
+        <span aria-hidden>💡 </span>{title} <span className="text-xs text-sky-600 group-open:hidden">(tap to open)</span>
+      </summary>
+      <div className="space-y-2 px-3 pb-3 [&_b]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">{children}</div>
+    </details>
+  )
+}
+
+/** A titled card with a short description of what it shows. */
+export function Section({ title, icon, subtitle, accent = 'slate', right, children }: {
+  title: string; icon?: string; subtitle?: string; accent?: Accent; right?: ReactNode; children: ReactNode
+}) {
+  return (
+    <section className={`card border-t-4 ${accents[accent].top}`}>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-2 font-semibold">{icon && <span aria-hidden>{icon}</span>}{title}</h2>
+          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+        </div>
+        {right}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const badgeColors: Record<Accent, string> = {
+  green: 'bg-emerald-100 text-emerald-700', red: 'bg-rose-100 text-rose-700', indigo: 'bg-indigo-100 text-indigo-700',
+  amber: 'bg-amber-100 text-amber-800', sky: 'bg-sky-100 text-sky-700', violet: 'bg-violet-100 text-violet-700',
+  slate: 'bg-slate-100 text-slate-600',
+}
+export function Badge({ color = 'slate', children }: { color?: Accent; children: ReactNode }) {
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${badgeColors[color]}`}>{children}</span>
+}
+
+/** Color used for each kind of money, consistent across the whole app. */
+export const kindAccent: Record<string, Accent> = { expense: 'red', income: 'green', savings: 'indigo', transfer: 'slate' }
+
+export type Accent = 'green' | 'red' | 'indigo' | 'amber' | 'sky' | 'violet' | 'slate'
+export const accents: Record<Accent, { top: string; left: string; label: string; value: string }> = {
+  green: { top: 'border-t-emerald-500', left: 'border-l-emerald-500', label: 'text-emerald-700', value: 'text-emerald-600' },
+  red: { top: 'border-t-rose-500', left: 'border-l-rose-500', label: 'text-rose-700', value: 'text-rose-600' },
+  indigo: { top: 'border-t-indigo-500', left: 'border-l-indigo-500', label: 'text-indigo-700', value: 'text-indigo-600' },
+  amber: { top: 'border-t-amber-500', left: 'border-l-amber-500', label: 'text-amber-700', value: 'text-amber-600' },
+  sky: { top: 'border-t-sky-500', left: 'border-l-sky-500', label: 'text-sky-700', value: 'text-sky-600' },
+  violet: { top: 'border-t-violet-500', left: 'border-l-violet-500', label: 'text-violet-700', value: 'text-violet-600' },
+  slate: { top: 'border-t-slate-300', left: 'border-l-slate-300', label: 'text-slate-500', value: 'text-slate-900' },
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-6 text-center text-sm text-slate-500">{children}</p>
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'bad' | 'good' }) {
+/** A number card with a colored edge. `help` is a plain-English definition shown under the number. */
+export function Stat({ label, value, sub, tone, accent = 'slate', help }: {
+  label: string; value: string; sub?: string; tone?: 'bad' | 'good'; accent?: Accent; help?: string
+}) {
+  const a = accents[accent]
   return (
-    <div className="card">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${tone === 'bad' ? 'text-red-600' : tone === 'good' ? 'text-emerald-600' : ''}`}>{value}</div>
+    <div className={`card border-l-4 ${a.left}`}>
+      <div className={`text-xs font-semibold uppercase tracking-wide ${a.label}`}>{label}</div>
+      <div className={`mt-1 text-2xl font-bold ${tone === 'bad' ? 'text-red-600' : tone === 'good' ? 'text-emerald-600' : a.value}`}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
+      {help && <div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[11px] leading-snug text-slate-400">{help}</div>}
     </div>
   )
 }

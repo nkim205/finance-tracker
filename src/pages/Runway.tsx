@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Empty, Field, Modal, PageHeader, Stat } from '../components/ui'
+import { Badge, Empty, Field, Modal, PageHeader, Section, Stat } from '../components/ui'
 import { RunwayChart } from '../components/charts'
 import { useAuth } from '../lib/auth'
 import { saveSettings, useCategories, useMutate, usePlanned, useSettings, useTransactions } from '../lib/data'
@@ -28,7 +28,22 @@ export default function Runway() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Runway to first paycheck" />
+      <PageHeader
+        title="Runway" icon="🛫" subtitle="How much will be left when your first paycheck lands"
+        help={
+          <>
+            <p>This is a second, short-term budget for the stretch <i>before</i> you start getting paid. The math is simple:</p>
+            <p className="rounded-lg bg-white p-2 text-center font-medium">Starting balance − items you add − living costs = <b>projected leftover</b></p>
+            <ul>
+              <li><b>Starting balance</b>: your liquid money (accounts marked liquid) on the tracking start date. It stays fixed.</li>
+              <li><b>Items</b>: add flights, hotels, shopping, moving costs and so on as they come up. Every item lowers the leftover, whether or not you have paid yet. The checkbox just tracks what's already happened.</li>
+              <li><b>Living costs</b>: your monthly estimate, spread per day from the start date to the paycheck.</li>
+              <li><b>Safe to spend</b> = projected leftover − your target. If it is negative, you're headed below your buffer.</li>
+              <li>First time? Fill in the <b>Settings</b> card first (paycheck date, start date, target, monthly living costs).</li>
+            </ul>
+          </>
+        }
+      />
       <SettingsForm />
 
       {!runway ? <Empty>Set your first paycheck date above to see the projection.</Empty> : (
@@ -40,29 +55,29 @@ export default function Runway() {
           )}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat
-              label="Starting balance" value={formatCents(runway.startingBalance, { whole: true })}
+              label="Starting balance" accent="green" value={formatCents(runway.startingBalance, { whole: true })}
               sub={`liquid on ${longDate(runway.startDate)}${runway.latestDate > runway.startDate ? ` · latest recorded ${formatCents(runway.latestBalance, { whole: true })}` : ''}`}
             />
             <Stat
-              label="Items added" value={`−${formatCents(runway.result.plannedTotal, { whole: true })}`}
+              label="Items added" accent="red" value={`−${formatCents(runway.result.plannedTotal, { whole: true })}`}
               sub={`${formatCents(runway.result.plannedPaid, { whole: true })} paid · ${formatCents(runway.result.plannedUnpaid, { whole: true })} upcoming`}
             />
-            <Stat label="Living costs" value={`−${formatCents(runway.result.livingTotal, { whole: true })}`} sub={`${runway.result.days} days to paycheck`} />
+            <Stat label="Living costs" accent="amber" value={`−${formatCents(runway.result.livingTotal, { whole: true })}`} sub={`${runway.result.days} days to paycheck`} />
             <Stat
-              label="Projected leftover" value={formatCents(runway.result.projected, { whole: true })}
+              label="Projected leftover" accent="sky" value={formatCents(runway.result.projected, { whole: true })}
               tone={runway.result.safeToSpend >= 0 ? 'good' : 'bad'}
               sub={runway.result.safeToSpend >= 0 ? `${formatCents(runway.result.safeToSpend, { whole: true })} safe to spend` : `${formatCents(-runway.result.safeToSpend, { whole: true })} short of target`}
             />
           </div>
-          <section className="card">
+          <Section title="Balance until your first paycheck" icon="📉" accent="sky" subtitle="Purple line = projected balance each day. Dashed green line = your target.">
             <RunwayChart data={runway.result.series} target={settings!.runway_target_cents} />
-          </section>
+          </Section>
         </>
       )}
 
       {actuals && (
-        <section className="card">
-          <h2 className="mb-2 font-semibold">Actual vs plan since {longDate(settings!.runway_start_date!)}</h2>
+        <Section title={`Actual vs plan since ${longDate(settings!.runway_start_date!)}`} icon="🧮" accent="amber"
+          subtitle="Your logged expense transactions compared to what the plan expected so far (living costs + paid items).">
           <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             <div>Actual spent<div className="text-lg font-bold">{formatCents(actuals.actualSpent, { whole: true })}</div></div>
             <div>Expected living<div className="text-lg font-bold">{formatCents(actuals.expectedLiving, { whole: true })}</div></div>
@@ -72,24 +87,23 @@ export default function Runway() {
               <div className={`text-lg font-bold ${actuals.variance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatCents(Math.abs(actuals.variance), { whole: true })}</div>
             </div>
           </div>
-        </section>
+        </Section>
       )}
 
-      <section className="card">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">Planned one-off expenses</h2>
-          <button className="btn-primary" onClick={() => setEditing('new')}>Add</button>
-        </div>
-        {planned.length === 0 ? <Empty>Trips, moving costs, deposits... add anything big before your first paycheck.</Empty> : (
+      <Section
+        title="Items" icon="🧳" accent="red" subtitle="Flights, hotels, shopping, moving... each one lowers your projected leftover."
+        right={<button className="btn-primary" onClick={() => setEditing('new')}>+ Add item</button>}
+      >
+        {planned.length === 0 ? <Empty>Nothing yet. Click "+ Add item" for each big expense before your first paycheck.</Empty> : (
           <ul className="divide-y divide-slate-100">
             {[...planned].sort((a, b) => a.date.localeCompare(b.date)).map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
-                <input type="checkbox" checked={p.paid} onChange={() => togglePaid.mutate(p)} aria-label={`${p.name} paid`} />
+                <input type="checkbox" checked={p.paid} onChange={() => togglePaid.mutate(p)} aria-label={`${p.name} paid`} title="Tick when you've paid for it (it counts either way)" />
                 <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
-                  <div className={`text-sm font-medium ${p.paid ? 'text-slate-400 line-through' : ''}`}>{p.name}</div>
+                  <div className="flex items-center gap-2 text-sm font-medium">{p.name} <Badge color={p.paid ? 'green' : 'amber'}>{p.paid ? 'paid' : 'upcoming'}</Badge></div>
                   <div className="text-xs text-slate-500">{longDate(p.date)}</div>
                 </button>
-                <span className="text-sm font-semibold">{formatCents(p.amount_cents)}</span>
+                <span className="text-sm font-semibold text-rose-600">−{formatCents(p.amount_cents)}</span>
                 <button className="text-xs text-red-600" onClick={() => window.confirm(`Delete ${p.name}?`) && remove.mutate(p.id)}>Delete</button>
               </li>
             ))}
@@ -99,7 +113,7 @@ export default function Runway() {
           Every item you add lowers the projected leftover, paid or not. The checkbox only marks what has already happened.
           The starting balance stays fixed at the tracking start date, so don't re-enter paid items elsewhere.
         </p>
-      </section>
+      </Section>
 
       {editing && <PlannedForm planned={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
     </div>
@@ -139,8 +153,11 @@ function SettingsForm() {
   }
 
   return (
-    <section className="card space-y-3">
-      <h2 className="font-semibold">Settings</h2>
+    <section className="card space-y-3 border-t-4 border-t-sky-500">
+      <div>
+        <h2 className="font-semibold">⚙️ Your runway settings</h2>
+        <p className="text-xs text-slate-500">Set these once, then add items below as things come up.</p>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="First paycheck date"><input className="input" type="date" value={paycheck} onChange={(e) => setPaycheck(e.target.value)} /></Field>
         <Field label="Tracking start date" hint="Your starting balance is the liquid balance recorded on this date."><input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>

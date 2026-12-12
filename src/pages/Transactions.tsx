@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Empty, Modal, MonthPicker, PageHeader } from '../components/ui'
+import { Badge, Empty, kindAccent, Modal, MonthPicker, PageHeader } from '../components/ui'
 import { TransactionForm } from '../components/TransactionForm'
 import { useAccounts, useCategories, useMutate, useTransactions } from '../lib/data'
 import { check, db } from '../lib/supabase'
@@ -37,11 +37,21 @@ export default function Transactions() {
   const days = [...new Set(filtered.map((t) => t.date))]
   const cat = (id: string | null) => categories.find((c) => c.id === id)
   const sign = (t: Transaction) => (t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : '')
-  const tone = (t: Transaction) => (t.kind === 'income' ? 'text-emerald-600' : t.kind === 'savings' ? 'text-indigo-600' : '')
+  const tone = (t: Transaction) => (t.kind === 'income' ? 'text-emerald-600' : t.kind === 'savings' ? 'text-indigo-600' : t.kind === 'expense' ? 'text-rose-600' : 'text-slate-500')
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Transactions">
+      <PageHeader
+        title="Transactions" icon="🧾" subtitle="Everything that happened this month, newest first"
+        help={
+          <ul>
+            <li>Tap any row to <b>edit or delete</b> it. Use the filters to narrow by kind, category, account or note.</li>
+            <li><Badge color="red">expense</Badge> <Badge color="green">income</Badge> <Badge color="indigo">savings</Badge> <Badge color="slate">transfer</Badge> Transfers (moving money between your own accounts) are ignored in all totals.</li>
+            <li>Rows tagged <b>recurring</b> were created automatically by a rule. Deleting one just <b>excludes</b> it so it never comes back. Turn on "Show skipped" to find and <b>Restore</b> excluded ones.</li>
+            <li>Add new ones with the <b>+ Add</b> button.</li>
+          </ul>
+        }
+      >
         <MonthPicker />
       </PageHeader>
 
@@ -65,7 +75,7 @@ export default function Transactions() {
         </label>
       </div>
 
-      {days.length === 0 ? <Empty>No transactions match.</Empty> : days.map((d) => (
+      {days.length === 0 ? <Empty>No transactions match. Tap + Add to log one, or clear the filters.</Empty> : days.map((d) => (
         <section key={d}>
           <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{dayLabel(d)}</h2>
           <ul className="card divide-y divide-slate-100 p-0">
@@ -76,11 +86,14 @@ export default function Transactions() {
                   <div className={`truncate text-sm font-medium ${t.status === 'skipped' ? 'line-through' : ''}`}>
                     {t.note || cat(t.category_id)?.name || t.kind}
                   </div>
-                  <div className="truncate text-xs text-slate-500">
-                    {cat(t.category_id)?.name ?? 'Uncategorized'}
-                    {t.account_id && ` · ${accounts.find((a) => a.id === t.account_id)?.name ?? ''}`}
-                    {t.recurring_rule_id && ' · recurring'}
-                    {t.is_payroll && ' · payroll'}
+                  <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                    <Badge color={kindAccent[t.kind]}>{t.kind}</Badge>
+                    <span className="truncate">
+                      {cat(t.category_id)?.name ?? 'Uncategorized'}
+                      {t.account_id && ` · ${accounts.find((a) => a.id === t.account_id)?.name ?? ''}`}
+                    </span>
+                    {t.recurring_rule_id && <Badge color="violet">recurring</Badge>}
+                    {t.is_payroll && <Badge color="sky">payroll</Badge>}
                   </div>
                 </button>
                 {t.status === 'skipped'

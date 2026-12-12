@@ -20,7 +20,13 @@ export default function Login() {
   return (
     <div className="mx-auto max-w-sm p-6">
       <form onSubmit={submit} className="card mt-16 space-y-4">
-        <h1 className="text-xl font-bold">Finance Tracker</h1>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white">$</span>
+          <div>
+            <h1 className="text-xl font-bold leading-tight">Finance Tracker</h1>
+            <p className="text-xs text-slate-500">Sign in with the account you created in Supabase</p>
+          </div>
+        </div>
         <Field label="Email">
           <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </Field>

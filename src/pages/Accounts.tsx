@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Empty, Field, Modal, PageHeader, Stat } from '../components/ui'
+import { Empty, Field, Modal, PageHeader, Section, Stat } from '../components/ui'
 import { NetWorthChart } from '../components/charts'
 import { useAccounts, useMutate, useSnapshots } from '../lib/data'
 import { check, db } from '../lib/supabase'
@@ -25,9 +25,11 @@ export default function Accounts() {
   const sorted = [...snaps].sort((a, b) => b.date.localeCompare(a.date))
 
   const group = (title: string, items: Account[]) => (
-    <section className="card">
-      <h2 className="mb-2 font-semibold">{title}</h2>
-      {items.length === 0 ? <Empty>None.</Empty> : (
+    <Section
+      title={title} icon={title === 'Assets' ? '💰' : '💳'} accent={title === 'Assets' ? 'green' : 'red'}
+      subtitle={title === 'Assets' ? 'Things you own. Click an account to edit it and its balance history.' : 'Things you owe (credit cards, loans). Balances are the amount owed.'}
+    >
+      {items.length === 0 ? <Empty>{title === 'Assets' ? 'No accounts yet. Click "+ New account".' : 'None. Nice.'}</Empty> : (
         <ul className="divide-y divide-slate-100">
           {items.map((a) => {
             const s = latest.get(a.id)
@@ -45,20 +47,34 @@ export default function Accounts() {
           })}
         </ul>
       )}
-    </section>
+    </Section>
   )
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Accounts & net worth">
-        <button className="btn" onClick={() => setBulk(true)} disabled={accounts.length === 0}>Update balances</button>
-        <button className="btn-primary" onClick={() => setEditing('new')}>New account</button>
+      <PageHeader
+        title="Accounts & net worth" icon="💳" subtitle="Where your money lives and what you're worth"
+        help={
+          <>
+            <p>Your balances come only from <b>snapshots</b>: a balance you record for an account on a date. Transactions never change balances, so the app never guesses.</p>
+            <ul>
+              <li><b>Update balances</b>: pick a date and type each account's balance. Pick an older date to see or fix what you entered then. Blank = unchanged.</li>
+              <li><b>Click an account</b> to rename it, archive it, or edit its <b>balance history</b> (change a date or amount, delete, or add one).</li>
+              <li><b>Net worth</b> = assets − debts, using the latest balance of each account.</li>
+              <li>Accounts marked <b>liquid</b> (checking, HYSA, brokerage) feed the Runway page's starting balance.</li>
+              <li>Closing an account? Record a $0 balance, then archive it.</li>
+            </ul>
+          </>
+        }
+      >
+        <button className="btn" onClick={() => setBulk(true)} disabled={accounts.length === 0}>✏️ Update balances</button>
+        <button className="btn-primary" onClick={() => setEditing('new')}>+ New account</button>
       </PageHeader>
 
-      <Stat label="Net worth" value={formatCents(netWorthAt(snaps, accounts.filter((a) => !a.archived || latest.has(a.id))), { whole: true })} sub="latest snapshot per account; liabilities subtract" />
-      <section className="card">
+      <Stat label="Net worth" accent="green" value={formatCents(netWorthAt(snaps, accounts.filter((a) => !a.archived || latest.has(a.id))), { whole: true })} sub="assets minus debts, from your latest balances" />
+      <Section title="Net worth over time" icon="📈" accent="green" subtitle="One point per date you recorded balances">
         <NetWorthChart data={netWorthSeries(snaps, accounts)} />
-      </section>
+      </Section>
 
       {group('Assets', list.filter((a) => a.is_asset))}
       {group('Liabilities', list.filter((a) => !a.is_asset))}
@@ -66,16 +82,15 @@ export default function Accounts() {
         <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived accounts
       </label>
 
-      <section className="card">
-        <h2 className="mb-2 font-semibold">Recent snapshots</h2>
-        {snaps.length === 0 ? <Empty>No snapshots yet.</Empty> : (
+      <Section title="Recent balance entries" icon="🕑" accent="slate" subtitle="Your 20 latest recorded balances. Edit the date or amount and press Save.">
+        {snaps.length === 0 ? <Empty>No balances yet. Click "+ New account" and enter a starting balance.</Empty> : (
           <div className="space-y-2">
             {sorted.slice(0, 20).map((s) => (
               <SnapshotRow key={`${s.id}-${s.date}-${s.balance_cents}`} snap={s} label={accounts.find((a) => a.id === s.account_id)?.name ?? 'Deleted account'} />
             ))}
           </div>
         )}
-      </section>
+      </Section>
 
       {editing && (
         <AccountForm

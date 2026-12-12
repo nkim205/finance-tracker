@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MonthPicker, PageHeader, ProgressBar, Stat } from '../components/ui'
+import { MonthPicker, PageHeader, ProgressBar, Section, Stat } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import {
   saveSettings, useBudgets, useCategories, useFundEntries, useFunds, useMutate, useSettings, useTransactions,
@@ -86,8 +86,12 @@ export default function Budgets() {
   const left = buffer(planIncome, categories.map((c) => targetOf(c.id)))
 
   const section = (title: string, kind: Category['kind']) => (
-    <section className="card">
-      <h2 className="mb-3 font-semibold">{title}</h2>
+    <Section
+      title={title} icon={kind === 'expense' ? '🛒' : '🏦'} accent={kind === 'expense' ? 'red' : 'indigo'}
+      subtitle={kind === 'expense'
+        ? 'Type a monthly target in the box on the right. The bar shows how much you have spent; it turns red when you go over.'
+        : 'Money you set aside each month (reserves, retirement). These come out of your paycheck like any other category.'}
+    >
       <div className="space-y-4">
         {categories.filter((c) => c.kind === kind).map((c) => {
           const a = actual(c)
@@ -121,18 +125,32 @@ export default function Budgets() {
           )
         })}
       </div>
-    </section>
+    </Section>
   )
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Budgets">
+      <PageHeader
+        title="Budgets" icon="🎯" subtitle="Your monthly plan vs what actually happened"
+        help={
+          <>
+            <p>This is your paycheck plan for the selected month. Each category gets a target; whatever is left over is your <b>buffer</b>.</p>
+            <ul>
+              <li><b>Planned income</b>: what you expect to receive this month (2 paychecks = $5,436). Edit it right in the box.</li>
+              <li><b>Targets</b>: the sum of every target below. <b>Buffer</b> = planned income − targets (green = money unassigned, red = over-planned).</li>
+              <li>Targets save automatically when you click out of the box. Clear a box (or enter 0) to remove its target.</li>
+              <li><b>Load starter plan</b> fills in your budget-sheet numbers for any empty boxes. <b>Copy last month</b> does the same from last month's targets. Neither overwrites numbers you already typed.</li>
+              <li>Savings lines show what you actually saved vs the target, including contributions to a linked fund.</li>
+            </ul>
+          </>
+        }
+      >
         <MonthPicker />
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="card">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Planned income</div>
+        <div className="card border-l-4 border-l-emerald-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Planned income</div>
           <input
             className="input mt-1" inputMode="decimal" value={income} aria-label="Planned income"
             onChange={(e) => setIncome(e.target.value)}
@@ -140,11 +158,12 @@ export default function Budgets() {
           />
           <div className="mt-1 text-xs text-slate-500">e.g. 2 paychecks</div>
         </div>
-        <Stat label="Targets" value={formatCents(totalTargets, { whole: true })} sub={`${formatCents(totalActual, { whole: true })} so far`} />
-        <Stat label="Buffer" value={formatCents(left, { whole: true })} tone={left < 0 ? 'bad' : 'good'} sub="income − targets" />
+        <Stat label="Targets" accent="indigo" value={formatCents(totalTargets, { whole: true })} sub={`${formatCents(totalActual, { whole: true })} actual so far`} />
+        <Stat label="Buffer" accent="amber" value={formatCents(left, { whole: true })} tone={left < 0 ? 'bad' : 'good'} sub="planned income − targets" />
         <div className="card flex flex-col gap-2">
-          <button className="btn" onClick={copyLast} disabled={fill.isPending}>Copy last month</button>
-          <button className="btn" onClick={loadStarter} disabled={fill.isPending}>Load starter plan</button>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick fill</div>
+          <button className="btn" onClick={copyLast} disabled={fill.isPending} title="Copy targets from last month into empty boxes">📋 Copy last month</button>
+          <button className="btn" onClick={loadStarter} disabled={fill.isPending} title="Fill empty boxes with your budget-sheet numbers">✨ Load starter plan</button>
         </div>
       </div>
 

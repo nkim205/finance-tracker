@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Empty, Field, Modal, MonthPicker, PageHeader, Segmented } from '../components/ui'
+import { Badge, Empty, Field, kindAccent, Modal, MonthPicker, PageHeader, Segmented } from '../components/ui'
 import { useAccounts, useCategories, useMutate, useRuleLines, useRules, useTransactions } from '../lib/data'
 import { check, db, selectAll } from '../lib/supabase'
 import { centsToInput, formatCents, toCents } from '../lib/money'
@@ -23,8 +23,24 @@ export default function Recurring() {
   const [tab, setTab] = useState<'month' | 'rules'>('month')
   return (
     <div className="space-y-4">
-      <PageHeader title="Recurring">{tab === 'month' && <MonthPicker />}</PageHeader>
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'month', label: 'This month' }, { value: 'rules', label: 'Rules' }]} />
+      <PageHeader
+        title="Recurring" icon="🔁" subtitle="Things that repeat: paychecks, rent, subscriptions"
+        help={
+          <>
+            <p>A <b>rule</b> describes something that repeats. The app creates the matching transactions for you each month, so you never type your paycheck or rent by hand.</p>
+            <ul>
+              <li><b>Rules tab</b>: create and manage rules. A rule can have several <b>lines</b>; a paycheck is one rule with net pay (income) plus 401(k) and HSA (savings) lines. Use <b>Add paycheck lines</b> to start.</li>
+              <li><b>This month tab</b>: the occurrences created this month. <b>Exclude</b> one (say you skipped a paycheck) and it will never come back; <b>Restore</b> undoes it.</li>
+              <li><b>Pause</b> stops new occurrences until you resume. <b>End</b> stops them from today. <b>Delete</b> removes the rule but keeps its past transactions.</li>
+              <li>Edits only affect occurrences not created yet.</li>
+              <li>Biweekly rules use an <b>anchor date</b> (any real payday) and repeat every 14 days, so some months have a 3rd paycheck: your <b>extra paycheck</b>.</li>
+            </ul>
+          </>
+        }
+      >
+        {tab === 'month' && <MonthPicker />}
+      </PageHeader>
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'month', label: '📅 This month' }, { value: 'rules', label: '📋 Rules' }]} />
       {tab === 'month' ? <ThisMonth /> : <Rules />}
     </div>
   )
@@ -38,7 +54,7 @@ function ThisMonth() {
   const setStatus = useMutate(async (v: { ruleId: string; date: string; status: 'posted' | 'skipped' }) =>
     check(await db().from('transactions').update({ status: v.status }).eq('recurring_rule_id', v.ruleId).eq('date', v.date)))
 
-  if (txs.length === 0) return <Empty>No generated occurrences this month.</Empty>
+  if (txs.length === 0) return <Empty>Nothing generated this month yet. Create a rule on the Rules tab and it will show up here.</Empty>
 
   return (
     <>
@@ -83,13 +99,17 @@ function Rules() {
 
   return (
     <>
-      <button className="btn-primary" onClick={() => setEditing('new')}>New rule</button>
-      {rules.length === 0 && <Empty>No rules yet. Add your paycheck, rent, and subscriptions.</Empty>}
+      <button className="btn-primary" onClick={() => setEditing('new')}>+ New rule</button>
+      {rules.length === 0 && <Empty>No rules yet. Start with your paycheck: click "+ New rule", pick Biweekly, then "Add paycheck lines".</Empty>}
       {rules.map((r) => (
-        <section key={r.id} className={`card space-y-2 ${!r.active || (r.end_date && r.end_date < today()) ? 'opacity-70' : ''}`}>
+        <section key={r.id} className={`card space-y-2 border-l-4 border-l-violet-500 ${!r.active || (r.end_date && r.end_date < today()) ? 'opacity-70' : ''}`}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="font-semibold">{r.name}</div>
+              <div className="flex items-center gap-2 font-semibold">
+                {r.name}
+                {!r.active && <Badge color="amber">paused</Badge>}
+                {r.end_date && r.end_date < today() && <Badge color="slate">ended</Badge>}
+              </div>
               <div className="text-xs text-slate-500">
                 {describe(r)} · from {r.start_date}{r.end_date ? ` to ${r.end_date}` : ''}
                 {!r.active && ' · paused'}
@@ -98,7 +118,9 @@ function Rules() {
           </div>
           <ul className="text-sm text-slate-700">
             {lines.filter((l) => l.rule_id === r.id).map((l) => (
-              <li key={l.id}>{l.kind}: {formatCents(l.amount_cents)}{l.is_payroll ? ' (payroll)' : ''}</li>
+              <li key={l.id} className="flex items-center gap-2">
+                <Badge color={kindAccent[l.kind]}>{l.kind}</Badge> {formatCents(l.amount_cents)}{l.is_payroll && <Badge color="sky">payroll</Badge>}
+              </li>
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">

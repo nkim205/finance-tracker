@@ -39,12 +39,26 @@ export default function Funds() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Funds">
+      <PageHeader
+        title="Funds" icon="🏦" subtitle="Savings buckets inside your real accounts"
+        help={
+          <>
+            <p>A fund is a <b>virtual bucket</b>, like "Emergency" or "Korea", that lives inside a real account (say your HYSA). It tracks how much of that account's money is earmarked for what.</p>
+            <ul>
+              <li><b>Principal</b> = money you put in. <b>Interest</b> = growth or loss on top. <b>Balance</b> = both together.</li>
+              <li>Buttons on each card: <b>Contribute</b> (add money), <b>Withdraw</b> (spend from it), <b>Interest</b> (record growth), <b>Adjust</b> (fix a mistake).</li>
+              <li><b>Withdrawals take from principal and interest in proportion</b>, so spending a Korea trip doesn't use up only your own money.</li>
+              <li>The <b>monthly goal</b> bar compares this month's contributions to the budget target of the fund's linked savings category.</li>
+              <li><b>Reconcile</b> (bottom): type in the account's real balance. Anything not assigned to a fund shows as <b>unassigned interest</b>; use <b>Assign to fund</b> to file it.</li>
+            </ul>
+          </>
+        }
+      >
         <MonthPicker />
-        <button className="btn-primary" onClick={() => setEditing('new')}>New fund</button>
+        <button className="btn-primary" onClick={() => setEditing('new')}>+ New fund</button>
       </PageHeader>
 
-      {visible.length === 0 && <Empty>No funds yet. A fund is a virtual bucket inside a real account (e.g. Emergency, Korea).</Empty>}
+      {visible.length === 0 && <Empty>No funds yet. Click "+ New fund" to create one for Emergency, Korea or Car Maintenance. Link it to its savings category so the monthly goal fills in.</Empty>}
 
       <div className="grid gap-3 md:grid-cols-2">
         {visible.map((f) => {
@@ -64,10 +78,11 @@ export default function Funds() {
       </label>
 
       {accountsWithFunds.length > 0 && (
-        <section className="card space-y-3">
-          <h2 className="font-semibold">Reconcile with real balances</h2>
+        <section className="card space-y-3 border-t-4 border-t-amber-500">
+          <h2 className="font-semibold">🔍 Reconcile with real balances</h2>
           <p className="text-sm text-slate-500">
-            Enter the real account balance; whatever is not assigned to a fund shows up as unassigned interest.
+            Check that your funds add up to the real account. Click <b>Reconcile</b> and type the balance your bank shows today;
+            whatever is not assigned to a fund shows up as unassigned interest.
           </p>
           {accountsWithFunds.map((a) => {
             const real = latest.get(a.id)
@@ -112,7 +127,7 @@ function FundCard({ fund, b, goal, contributed, entries, accountName, onEntry, o
   const remove = useMutate(async (id: string) => check(await db().from('fund_entries').delete().eq('id', id)))
 
   return (
-    <div className={`card space-y-2 ${fund.archived ? 'opacity-60' : ''}`}>
+    <div className={`card space-y-2 border-t-4 border-t-violet-500 ${fund.archived ? 'opacity-60' : ''}`}>
       <div className="flex items-start justify-between">
         <div>
           <div className="font-semibold">{fund.name}{fund.archived && ' (archived)'}</div>
@@ -122,9 +137,9 @@ function FundCard({ fund, b, goal, contributed, entries, accountName, onEntry, o
       </div>
       <div className="text-2xl font-bold">{formatCents(b.balance)}</div>
       <div className="grid grid-cols-3 gap-2 text-xs text-slate-600">
-        <div>Principal<br /><span className="font-semibold text-slate-900">{formatCents(b.principal)}</span></div>
-        <div>Interest<br /><span className="font-semibold text-slate-900">{formatCents(b.interest)}</span></div>
-        <div>In / out<br /><span className="font-semibold text-slate-900">{formatCents(b.contributed, { whole: true })} / {formatCents(b.withdrawn, { whole: true })}</span></div>
+        <div className="rounded-lg bg-slate-50 p-2">Principal<br /><span className="font-semibold text-slate-900">{formatCents(b.principal)}</span></div>
+        <div className="rounded-lg bg-emerald-50 p-2">Interest<br /><span className="font-semibold text-emerald-700">{formatCents(b.interest)}</span></div>
+        <div className="rounded-lg bg-slate-50 p-2">In / out<br /><span className="font-semibold text-slate-900">{formatCents(b.contributed, { whole: true })} / {formatCents(b.withdrawn, { whole: true })}</span></div>
       </div>
       {fund.target_cents ? (
         <div>
