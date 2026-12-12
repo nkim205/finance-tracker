@@ -20,7 +20,7 @@ Go to [supabase.com](https://supabase.com) -> **New project**. Pick a name, a da
 3. Open [`supabase/all.sql`](supabase/all.sql) from this repo, copy the entire file, and paste it into the editor.
 4. Click **Run**. You should see "Success. No rows returned."
 
-`supabase/all.sql` is the three files in `supabase/migrations/` joined together. After changing a migration, regenerate it with `npm run db:bundle`.
+`supabase/all.sql` is the files in `supabase/migrations/` joined together. If you already ran an older `all.sql` and see "permission denied for table ...", run just `supabase/migrations/0004_grants.sql` (it is safe to re-run). After changing a migration, regenerate it with `npm run db:bundle`.
 (If you use the Supabase CLI you can run `supabase db push` instead; pasting is the simplest route.)
 
 ### 3. Create your user
