@@ -5,7 +5,7 @@ import type { Transaction } from './types'
 describe('projectRunway', () => {
   const input = {
     startingBalance: 2_250_000,
-    asOf: '2027-01-01',
+    startDate: '2027-01-01',
     paycheckDate: '2027-02-05', // 35 days
     monthlyLiving: 300_000,
     planned: [
@@ -15,16 +15,30 @@ describe('projectRunway', () => {
     target: 500_000,
   }
 
-  it('subtracts unpaid planned items and prorated living cost', () => {
+  it('subtracts every planned item (paid or not) and prorated living cost', () => {
     const r = projectRunway(input)
-    expect(r.daysLeft).toBe(35)
+    expect(r.days).toBe(35)
+    expect(r.plannedTotal).toBe(500_000)
+    expect(r.plannedPaid).toBe(100_000)
     expect(r.plannedUnpaid).toBe(400_000)
-    expect(r.remainingLiving).toBe(Math.round(((300_000 * 12) / 365) * 35))
-    expect(r.projected).toBe(2_250_000 - 400_000 - r.remainingLiving)
+    expect(r.livingTotal).toBe(Math.round(((300_000 * 12) / 365) * 35))
+    expect(r.projected).toBe(2_250_000 - 500_000 - r.livingTotal)
     expect(r.safeToSpend).toBe(r.projected - 500_000)
   })
 
-  it('series runs asOf..paycheck and ends near the projection', () => {
+  it('marking an item paid does not change the projection', () => {
+    const unpaid = projectRunway({ ...input, planned: [{ date: '2027-01-10', amount_cents: 400_000, paid: false }] })
+    const paid = projectRunway({ ...input, planned: [{ date: '2027-01-10', amount_cents: 400_000, paid: true }] })
+    expect(paid.projected).toBe(unpaid.projected)
+  })
+
+  it('adding an item lowers the projected leftover by its amount', () => {
+    const before = projectRunway(input)
+    const after = projectRunway({ ...input, planned: [...input.planned, { date: '2027-01-15', amount_cents: 25_000, paid: true }] })
+    expect(before.projected - after.projected).toBe(25_000)
+  })
+
+  it('series runs start..paycheck and ends near the projection', () => {
     const r = projectRunway(input)
     expect(r.series).toHaveLength(36)
     expect(r.series[0].balance).toBe(2_250_000)
@@ -33,7 +47,7 @@ describe('projectRunway', () => {
 
   it('does not go negative on days when the paycheck already passed', () => {
     const r = projectRunway({ ...input, paycheckDate: '2026-12-01' })
-    expect(r.daysLeft).toBe(0)
+    expect(r.days).toBe(0)
     expect(r.series).toHaveLength(1)
   })
 })

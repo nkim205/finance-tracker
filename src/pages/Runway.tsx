@@ -39,9 +39,15 @@ export default function Runway() {
             </p>
           )}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Liquid now" value={formatCents(runway.startingBalance, { whole: true })} sub={`as of ${longDate(runway.asOf)}`} />
-            <Stat label="Planned, unpaid" value={formatCents(runway.result.plannedUnpaid, { whole: true })} />
-            <Stat label="Living costs left" value={formatCents(runway.result.remainingLiving, { whole: true })} sub={`${runway.result.daysLeft} days`} />
+            <Stat
+              label="Starting balance" value={formatCents(runway.startingBalance, { whole: true })}
+              sub={`liquid on ${longDate(runway.startDate)}${runway.latestDate > runway.startDate ? ` · latest recorded ${formatCents(runway.latestBalance, { whole: true })}` : ''}`}
+            />
+            <Stat
+              label="Items added" value={`−${formatCents(runway.result.plannedTotal, { whole: true })}`}
+              sub={`${formatCents(runway.result.plannedPaid, { whole: true })} paid · ${formatCents(runway.result.plannedUnpaid, { whole: true })} upcoming`}
+            />
+            <Stat label="Living costs" value={`−${formatCents(runway.result.livingTotal, { whole: true })}`} sub={`${runway.result.days} days to paycheck`} />
             <Stat
               label="Projected leftover" value={formatCents(runway.result.projected, { whole: true })}
               tone={runway.result.safeToSpend >= 0 ? 'good' : 'bad'}
@@ -89,7 +95,10 @@ export default function Runway() {
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-slate-500">Paid items are already out of your balance (once you update snapshots), so only unpaid items reduce the projection.</p>
+        <p className="mt-2 text-xs text-slate-500">
+          Every item you add lowers the projected leftover, paid or not. The checkbox only marks what has already happened.
+          The starting balance stays fixed at the tracking start date, so don't re-enter paid items elsewhere.
+        </p>
       </section>
 
       {editing && <PlannedForm planned={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
@@ -134,7 +143,7 @@ function SettingsForm() {
       <h2 className="font-semibold">Settings</h2>
       <div className="grid grid-cols-2 gap-3">
         <Field label="First paycheck date"><input className="input" type="date" value={paycheck} onChange={(e) => setPaycheck(e.target.value)} /></Field>
-        <Field label="Tracking start date"><input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>
+        <Field label="Tracking start date" hint="Your starting balance is the liquid balance recorded on this date."><input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>
         <Field label="Leftover target ($)"><input className="input" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} /></Field>
         <Field label="Living costs per month ($)" hint="Groceries, gas, utilities, etc. excluding planned one-offs"><input className="input" inputMode="decimal" value={living} onChange={(e) => setLiving(e.target.value)} /></Field>
       </div>

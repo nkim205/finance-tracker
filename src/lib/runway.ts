@@ -2,8 +2,8 @@ import { daysBetween, shiftDays } from './dates'
 import type { PlannedExpense, Transaction } from './types'
 
 export interface RunwayInput {
-  startingBalance: number // liquid balance as of `asOf`
-  asOf: string // date of the balance (latest snapshot)
+  startingBalance: number // liquid balance on `startDate` (the fixed starting point)
+  startDate: string
   paycheckDate: string
   monthlyLiving: number // estimated living costs per month (cents)
   planned: Pick<PlannedExpense, 'date' | 'amount_cents' | 'paid'>[]
@@ -11,9 +11,11 @@ export interface RunwayInput {
 }
 
 export interface RunwayResult {
-  daysLeft: number
+  days: number // startDate -> paycheckDate
   dailyLiving: number
-  remainingLiving: number
+  livingTotal: number
+  plannedTotal: number // every item, paid or not
+  plannedPaid: number
   plannedUnpaid: number
   projected: number
   safeToSpend: number // projected - target
@@ -25,26 +27,30 @@ export const dailyLiving = (monthly: number) => (monthly * 12) / 365
 
 /**
  * Projected leftover on the paycheck date =
- *   balance - unpaid planned items - living cost prorated from `asOf` to the paycheck date.
+ *   starting balance - ALL planned items (paid or not) - living cost from the start date to the paycheck date.
+ * The balance is a fixed starting point, so paying for an item never "removes" it from the projection.
  */
 export function projectRunway(i: RunwayInput): RunwayResult {
-  const daysLeft = Math.max(0, daysBetween(i.asOf, i.paycheckDate))
+  const days = Math.max(0, daysBetween(i.startDate, i.paycheckDate))
   const daily = dailyLiving(i.monthlyLiving)
-  const unpaid = i.planned.filter((p) => !p.paid)
-  const plannedUnpaid = unpaid.reduce((s, p) => s + p.amount_cents, 0)
-  const remainingLiving = Math.round(daily * daysLeft)
-  const projected = i.startingBalance - plannedUnpaid - remainingLiving
+  const plannedPaid = i.planned.filter((p) => p.paid).reduce((s, p) => s + p.amount_cents, 0)
+  const plannedTotal = i.planned.reduce((s, p) => s + p.amount_cents, 0)
+  const livingTotal = Math.round(daily * days)
+  const projected = i.startingBalance - plannedTotal - livingTotal
 
   const series: { date: string; balance: number }[] = []
-  for (let d = 0; d <= daysLeft; d++) {
-    const date = shiftDays(i.asOf, d)
-    // unpaid items dated before asOf are treated as due immediately
-    const due = unpaid
-      .filter((p) => (p.date < i.asOf ? d === 0 : p.date <= date))
+  for (let d = 0; d <= days; d++) {
+    const date = shiftDays(i.startDate, d)
+    // items dated before the start are treated as due on day 0
+    const due = i.planned
+      .filter((p) => (p.date < i.startDate ? d === 0 : p.date <= date))
       .reduce((s, p) => s + p.amount_cents, 0)
     series.push({ date, balance: Math.round(i.startingBalance - daily * d - due) })
   }
-  return { daysLeft, dailyLiving: daily, remainingLiving, plannedUnpaid, projected, safeToSpend: projected - i.target, series }
+  return {
+    days, dailyLiving: daily, livingTotal, plannedTotal, plannedPaid, plannedUnpaid: plannedTotal - plannedPaid,
+    projected, safeToSpend: projected - i.target, series,
+  }
 }
 
 export interface RunwayActuals {

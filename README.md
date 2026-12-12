@@ -103,10 +103,11 @@ With 2 paychecks budgeted per month, a 3rd payroll date in a month is the **extr
 
 ### Runway (pre-paycheck tracker)
 On the **Runway** page set your first paycheck date, a tracking start date, the leftover target, and an estimated monthly living cost. Add planned one-offs (trips, moving, deposits).
-- Starting balance = latest snapshots of accounts flagged "liquid" (checking, HYSA, brokerage by default; stocks count).
-- **Projected leftover** = liquid balance - unpaid planned items - living cost prorated (monthly x 12 / 365 per day) from the snapshot date to the paycheck date. "Safe to spend" = projected - target.
-- It also compares actual expense transactions since the start date with elapsed living costs + paid planned items.
-- Keep snapshots fresh (Accounts -> Update balances) for an accurate projection.
+- **Starting balance** = the liquid balance (accounts flagged "liquid": checking, HYSA, brokerage by default, so stocks count) recorded on the tracking start date. It stays fixed; later snapshots do not change it (the page shows the latest recorded balance for comparison).
+- **Projected leftover** = starting balance - **all** items you add (paid or not) - living cost prorated (monthly x 12 / 365 per day) from the start date to the paycheck date. "Safe to spend" = projected - target.
+- Add items as they happen (flights, hotels, shopping, moving). Each one lowers the projected leftover immediately. The "paid" checkbox only marks what has already happened; it does not change the projection.
+- It also compares actual expense transactions since the start date with elapsed living costs + paid items.
+- If you leave the start date blank it defaults to the date of your newest liquid balance.
 
 ---
 
