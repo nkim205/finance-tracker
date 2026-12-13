@@ -20,7 +20,7 @@ export function GettingStarted() {
     { done: budgets.length > 0, to: '/budgets', icon: '🎯', title: 'Load your monthly plan',
       desc: 'Click "Load starter plan" to fill in your budget sheet, then adjust the numbers.' },
     { done: funds.length > 0, to: '/funds', icon: '🏦', title: 'Create funds for your reserves',
-      desc: 'Emergency, Korea, Car Maintenance. Link each to its savings category.' },
+      desc: 'Emergency, Korea, Car Maintenance, Concert / Travel / Hobby. Link each to its savings category.' },
   ]
   if (isLoading || steps.every((s) => s.done)) return null
   const doneCount = steps.filter((s) => s.done).length

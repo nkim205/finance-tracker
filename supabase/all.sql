@@ -225,11 +225,10 @@ begin
     ('Car Insurance', 'expense', '#a855f7', 7),
     ('Gas', 'expense', '#eab308', 8),
     ('VA Car Tax', 'expense', '#78716c', 9),
-    ('Concert / Travel / Hobby', 'expense', '#ec4899', 10),
-    ('Random + Golf', 'expense', '#22c55e', 11),
-    ('Gifts', 'expense', '#f43f5e', 12),
-    ('Health', 'expense', '#ef4444', 13),
-    ('Other', 'expense', '#94a3b8', 14),
+    ('Random + Golf', 'expense', '#22c55e', 10),
+    ('Gifts', 'expense', '#f43f5e', 11),
+    ('Health', 'expense', '#ef4444', 12),
+    ('Other', 'expense', '#94a3b8', 13),
     ('Salary', 'income', '#16a34a', 1),
     ('Bonus', 'income', '#65a30d', 2),
     ('Other Income', 'income', '#0d9488', 3),
@@ -238,8 +237,9 @@ begin
     ('Emergency Fund', 'savings', '#dc2626', 3),
     ('Korea', 'savings', '#db2777', 4),
     ('Car Maintenance', 'savings', '#7c3aed', 5),
-    ('Brokerage', 'savings', '#059669', 6),
-    ('HYSA', 'savings', '#0284c7', 7)
+    ('Concert / Travel / Hobby', 'savings', '#ec4899', 6),
+    ('Brokerage', 'savings', '#059669', 7),
+    ('HYSA', 'savings', '#0284c7', 8)
   ) as v(name, kind, color, ord);
 
   return true;
@@ -261,3 +261,20 @@ grant execute on function public.ensure_default_categories() to authenticated;
 
 alter default privileges in schema public
   grant select, insert, update, delete on tables to authenticated;
+
+-- ===== 0005_travel_to_savings.sql =====
+-- 0005_travel_to_savings.sql: "Concert / Travel / Hobby" is a savings reserve (built up in the HYSA),
+-- not an expense category. New installs already seed it as savings (0003); this fixes existing users.
+-- Safe to run more than once. Existing transactions are left untouched.
+
+update public.categories c
+set kind = 'savings',
+    sort_order = coalesce(
+      (select max(s.sort_order) from public.categories s where s.user_id = c.user_id and s.kind = 'savings'), 0
+    ) + 1
+where c.name = 'Concert / Travel / Hobby'
+  and c.kind = 'expense'
+  and not exists (
+    select 1 from public.categories x
+    where x.user_id = c.user_id and x.kind = 'savings' and x.name = c.name
+  );

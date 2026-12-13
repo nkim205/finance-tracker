@@ -7,9 +7,9 @@ export const STARTER_PLAN: Record<string, number> = {
   'Car Insurance': 125,
   'Gas': 75,
   'VA Car Tax': 20,
-  'Concert / Travel / Hobby': 700,
   'Random + Golf': 250,
-  // reserves (savings kind)
+  // reserves (savings kind, built up in the HYSA)
+  'Concert / Travel / Hobby': 700,
   'Car Maintenance': 200,
   'Emergency Fund': 500,
   'Korea': 450,

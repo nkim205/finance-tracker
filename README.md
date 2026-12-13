@@ -62,11 +62,11 @@ Other scripts: `npm test` (vitest), `npm run build` (typecheck + production buil
 On first login the app calls the `ensure_default_categories()` database function (from a `SeedGate` component, once per session). It is atomic and idempotent: it inserts your `user_settings` row, and only if that insert actually created a row does it seed categories. If the call fails the app tells you the migrations probably have not been run.
 
 Defaults come from the budget sheet:
-- **Expense:** Rent, Utilities, Parking, Food + Drinks, Household, Car Payment, Car Insurance, Gas, VA Car Tax, Concert / Travel / Hobby, Random + Golf, Gifts, Health, Other
+- **Expense:** Rent, Utilities, Parking, Food + Drinks, Household, Car Payment, Car Insurance, Gas, VA Car Tax, Random + Golf, Gifts, Health, Other
 - **Income:** Salary, Bonus, Other Income
-- **Savings:** 401(k), HSA, Emergency Fund, Korea, Car Maintenance, Brokerage, HYSA
+- **Savings / reserves:** 401(k), HSA, Emergency Fund, Korea, Car Maintenance, Concert / Travel / Hobby, Brokerage, HYSA
 
-Concert / Travel / Hobby is an *expense* category (money meant to be spent), not a fund. Edit categories in **Settings**.
+Concert / Travel / Hobby is a *savings reserve* (built up in the HYSA), like Emergency and Korea: its monthly target is money you set aside, and trips are paid out of its fund with a **Withdraw**. If you already ran an older `all.sql`, run `supabase/migrations/0005_travel_to_savings.sql` once to move it. Edit categories in **Settings**.
 
 ### Money and balances
 Money is stored as integer cents. **Net worth and balances come only from account snapshots** (latest snapshot per account carried forward; assets minus liabilities, with liabilities stored as positive amounts owed). Transactions never change account balances, so there are no running balances. Record a $0 snapshot when you close an account.

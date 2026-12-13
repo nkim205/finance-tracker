@@ -171,7 +171,7 @@ function SettingsForm() {
 }
 
 function PlannedForm({ planned, onDone }: { planned?: PlannedExpense; onDone: () => void }) {
-  const categories = useCategories().data.filter((c) => c.kind === 'expense' && !c.archived)
+  const categories = useCategories().data.filter((c) => c.kind !== 'income' && !c.archived)
   const [name, setName] = useState(planned?.name ?? '')
   const [date, setDate] = useState(planned?.date ?? today())
   const [amount, setAmount] = useState(centsToInput(planned?.amount_cents))
