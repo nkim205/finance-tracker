@@ -12,6 +12,12 @@ export function formatCents(cents: number, opts: { whole?: boolean } = {}): stri
   return (opts.whole ? whole : full).format(cents / 100)
 }
 
+/** Flip the sign of an amount being typed (phone number pads have no minus key). */
+export function toggleSign(input: string): string {
+  const s = input.trim()
+  return s.startsWith('-') ? s.slice(1) : `-${s}`
+}
+
 /** Cents -> plain "12.34" string for form inputs. */
 export function centsToInput(cents: number | null | undefined): string {
   return cents == null ? '' : (cents / 100).toFixed(2)

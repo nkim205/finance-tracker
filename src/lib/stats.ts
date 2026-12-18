@@ -68,7 +68,7 @@ export function savingsByCategory(txs: Transaction[]): Map<string, number> {
 
 export function topExpenses(txs: Transaction[], n = 5): Transaction[] {
   return txs
-    .filter((t) => t.status === 'posted' && t.kind === 'expense')
+    .filter((t) => t.status === 'posted' && t.kind === 'expense' && t.amount_cents > 0) // refunds aren't "biggest expenses"
     .sort((a, b) => b.amount_cents - a.amount_cents)
     .slice(0, n)
 }

@@ -45,7 +45,7 @@ export function Layout() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white/80 p-4 backdrop-blur md:block">
+      <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white/80 p-4 backdrop-blur md:sticky md:top-0 md:block md:h-screen md:self-start md:overflow-y-auto">
         <div className="mb-6 flex items-center gap-2 text-lg font-bold">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">$</span>
           Finance Tracker

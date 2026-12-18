@@ -36,8 +36,16 @@ export default function Transactions() {
 
   const days = [...new Set(filtered.map((t) => t.date))]
   const cat = (id: string | null) => categories.find((c) => c.id === id)
-  const sign = (t: Transaction) => (t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : '')
-  const tone = (t: Transaction) => (t.kind === 'income' ? 'text-emerald-600' : t.kind === 'savings' ? 'text-indigo-600' : t.kind === 'expense' ? 'text-rose-600' : 'text-slate-500')
+  // A negative amount reverses the usual direction (e.g. a refund shows as money back: green +)
+  const sign = (t: Transaction) => {
+    const neg = t.amount_cents < 0
+    return t.kind === 'income' ? (neg ? '−' : '+') : t.kind === 'expense' ? (neg ? '+' : '−') : neg ? '−' : ''
+  }
+  const tone = (t: Transaction) =>
+    t.kind === 'income' ? (t.amount_cents < 0 ? 'text-rose-600' : 'text-emerald-600')
+    : t.kind === 'savings' ? 'text-indigo-600'
+    : t.kind === 'expense' ? (t.amount_cents < 0 ? 'text-emerald-600' : 'text-rose-600')
+    : 'text-slate-500'
 
   return (
     <div className="space-y-4">
@@ -48,6 +56,7 @@ export default function Transactions() {
             <li>Tap any row to <b>edit or delete</b> it. Use the filters to narrow by kind, category, account or note.</li>
             <li><Badge color="red">expense</Badge> <Badge color="green">income</Badge> <Badge color="indigo">savings</Badge> <Badge color="slate">transfer</Badge> Transfers (moving money between your own accounts) are ignored in all totals.</li>
             <li>Rows tagged <b>recurring</b> were created automatically by a rule. Deleting one just <b>excludes</b> it so it never comes back. Turn on "Show skipped" to find and <b>Restore</b> excluded ones.</li>
+            <li><b>Negative amounts</b> are refunds, gifts or money back. A negative expense lowers your spending total (shown in green with a +).</li>
             <li>Add new ones with the <b>+ Add</b> button.</li>
           </ul>
         }
@@ -98,7 +107,7 @@ export default function Transactions() {
                 </button>
                 {t.status === 'skipped'
                   ? <button className="btn" onClick={() => restore.mutate(t.id)}>Restore</button>
-                  : <span className={`text-sm font-semibold ${tone(t)}`}>{sign(t)}{formatCents(t.amount_cents)}</span>}
+                  : <span className={`text-sm font-semibold ${tone(t)}`}>{sign(t)}{formatCents(Math.abs(t.amount_cents))}</span>}
               </li>
             ))}
           </ul>

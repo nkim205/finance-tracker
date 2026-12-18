@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Field, Segmented, useToast } from './ui'
+import { Field, Segmented, SignToggle, useToast } from './ui'
 import { useAccounts, useCategories, useFunds, useMutate } from '../lib/data'
 import { check, db } from '../lib/supabase'
 import { centsToInput, formatCents, toCents } from '../lib/money'
@@ -56,7 +56,7 @@ export function TransactionForm({ initial, onDone }: { initial?: Transaction; on
       if (v.fundId) {
         check(await db().from('fund_entries').insert({
           fund_id: v.fundId, date: v.row.date, amount_cents: v.row.amount_cents,
-          type: 'contribution', note: (v.row.note as string) || 'From savings transaction',
+          type: (v.row.amount_cents as number) < 0 ? 'withdrawal' : 'contribution', note: (v.row.note as string) || 'From savings transaction',
         }))
       }
     },
@@ -126,15 +126,18 @@ export function TransactionForm({ initial, onDone }: { initial?: Transaction; on
         }[kind]}
       </p>
 
-      <Field label="Amount ($)">
-        <input
-          className="input text-2xl font-semibold"
-          inputMode="decimal"
-          placeholder="0.00"
-          autoFocus
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
+      <Field label="Amount ($)" hint="Negative for refunds, gifts or money back (use ±). It offsets that kind's total.">
+        <div className="flex gap-2">
+          <input
+            className="input text-2xl font-semibold"
+            inputMode="decimal"
+            placeholder="0.00"
+            autoFocus
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <SignToggle value={amount} onChange={setAmount} />
+        </div>
       </Field>
 
       {kind !== 'transfer' && (

@@ -38,6 +38,14 @@ describe('projectRunway', () => {
     expect(before.projected - after.projected).toBe(25_000)
   })
 
+  it('a negative item (gift/refund) raises the projected leftover and lowers the items total', () => {
+    const before = projectRunway(input)
+    const after = projectRunway({ ...input, planned: [...input.planned, { date: '2027-01-15', amount_cents: -30_000, paid: false }] })
+    expect(after.projected - before.projected).toBe(30_000)
+    expect(after.plannedTotal).toBe(before.plannedTotal - 30_000)
+    expect(after.series.at(-1)!.balance - before.series.at(-1)!.balance).toBe(30_000)
+  })
+
   it('series runs start..paycheck and ends near the projection', () => {
     const r = projectRunway(input)
     expect(r.series).toHaveLength(36)

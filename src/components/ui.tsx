@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useMonth } from '../lib/month'
 import { monthLabel, shiftMonth } from '../lib/dates'
+import { toggleSign } from '../lib/money'
 
 // ---------- Toast ----------
 type ToastKind = 'ok' | 'error'
@@ -82,6 +83,22 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+/** Small button next to an amount input that flips between a charge and a refund/gift (negative). */
+export function SignToggle({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const negative = value.trim().startsWith('-')
+  return (
+    <button
+      type="button"
+      className={`btn shrink-0 px-3 ${negative ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : ''}`}
+      onClick={() => onChange(toggleSign(value))}
+      title="Make this negative: a refund, gift or money received"
+      aria-pressed={negative}
+    >
+      ±
+    </button>
   )
 }
 
