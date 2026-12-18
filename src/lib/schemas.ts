@@ -9,13 +9,15 @@ export function firstError(result: { success: boolean; error?: z.ZodError }): st
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a valid date')
 const money = (msg = 'Enter a valid amount') => z.number({ message: msg }).int(msg)
 const positive = (msg = 'Amount must be greater than 0') => money().refine((n) => n > 0, msg)
+/** Signed amount: negative values are refunds, gifts, cash on hand, etc. Zero is rejected. */
+const nonZero = (msg = 'Amount cannot be 0') => money().refine((n) => n !== 0, msg)
 const id = z.string().min(1)
 const optId = z.string().nullable()
 const optCents = z.number().int().nonnegative().nullable()
 
 export const transactionSchema = z.object({
   date,
-  amount_cents: positive(),
+  amount_cents: nonZero(),
   kind: z.enum(['expense', 'income', 'savings', 'transfer']),
   category_id: optId,
   account_id: optId,
@@ -89,7 +91,7 @@ export const snapshotSchema = z.object({
 export const plannedSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   date,
-  amount_cents: positive(),
+  amount_cents: nonZero(),
   category_id: optId,
 })
 

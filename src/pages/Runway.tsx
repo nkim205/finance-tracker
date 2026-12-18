@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Badge, Empty, Field, Modal, PageHeader, Section, Stat } from '../components/ui'
+import { Badge, Empty, Field, Modal, PageHeader, Section, SignToggle, Stat } from '../components/ui'
 import { RunwayChart } from '../components/charts'
 import { useAuth } from '../lib/auth'
 import { saveSettings, useCategories, useMutate, usePlanned, useSettings, useTransactions } from '../lib/data'
@@ -10,6 +10,10 @@ import { longDate, today } from '../lib/dates'
 import { runwayActuals } from '../lib/runway'
 import { useRunway } from '../lib/useRunway'
 import type { PlannedExpense } from '../lib/types'
+
+/** Runway items are outflows: positive shows as −$X, negative (gift, refund, cash on hand) as +$X. */
+const outflow = (cents: number, opts: { whole?: boolean } = {}) =>
+  `${cents > 0 ? '−' : cents < 0 ? '+' : ''}${formatCents(Math.abs(cents), opts)}`
 
 export default function Runway() {
   const { settings } = useSettings()
@@ -37,6 +41,7 @@ export default function Runway() {
             <ul>
               <li><b>Starting balance</b>: your liquid money (accounts marked liquid) on the tracking start date. It stays fixed.</li>
               <li><b>Items</b>: add flights, hotels, shopping, moving costs and so on as they come up. Every item lowers the leftover, whether or not you have paid yet. The checkbox just tracks what's already happened.</li>
+              <li><b>Gifts, refunds, cash on hand</b>: enter a <b>negative</b> amount (use the ± button), e.g. graduation gift money you'll spend abroad. It raises the leftover, so you don't have to touch your recorded balances. Counts from its date.</li>
               <li><b>Living costs</b>: your monthly estimate, spread per day from the start date to the paycheck.</li>
               <li><b>Safe to spend</b> = projected leftover − your target. If it is negative, you're headed below your buffer.</li>
               <li>First time? Fill in the <b>Settings</b> card first (paycheck date, start date, target, monthly living costs).</li>
@@ -59,7 +64,7 @@ export default function Runway() {
               sub={`liquid on ${longDate(runway.startDate)}${runway.latestDate > runway.startDate ? ` · latest recorded ${formatCents(runway.latestBalance, { whole: true })}` : ''}`}
             />
             <Stat
-              label="Items added" accent="red" value={`−${formatCents(runway.result.plannedTotal, { whole: true })}`}
+              label="Items added" accent={runway.result.plannedTotal < 0 ? 'green' : 'red'} value={outflow(runway.result.plannedTotal, { whole: true })}
               sub={`${formatCents(runway.result.plannedPaid, { whole: true })} paid · ${formatCents(runway.result.plannedUnpaid, { whole: true })} upcoming`}
             />
             <Stat label="Living costs" accent="amber" value={`−${formatCents(runway.result.livingTotal, { whole: true })}`} sub={`${runway.result.days} days to paycheck`} />
@@ -91,7 +96,7 @@ export default function Runway() {
       )}
 
       <Section
-        title="Items" icon="🧳" accent="red" subtitle="Flights, hotels, shopping, moving... each one lowers your projected leftover."
+        title="Items" icon="🧳" accent="red" subtitle="Flights, hotels, shopping, moving... each one lowers your projected leftover. Negative items (gifts, refunds) raise it."
         right={<button className="btn-primary" onClick={() => setEditing('new')}>+ Add item</button>}
       >
         {planned.length === 0 ? <Empty>Nothing yet. Click "+ Add item" for each big expense before your first paycheck.</Empty> : (
@@ -100,10 +105,15 @@ export default function Runway() {
               <li key={p.id} className="flex items-center gap-3 py-2">
                 <input type="checkbox" checked={p.paid} onChange={() => togglePaid.mutate(p)} aria-label={`${p.name} paid`} title="Tick when you've paid for it (it counts either way)" />
                 <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
-                  <div className="flex items-center gap-2 text-sm font-medium">{p.name} <Badge color={p.paid ? 'green' : 'amber'}>{p.paid ? 'paid' : 'upcoming'}</Badge></div>
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    {p.name}{' '}
+                    {p.amount_cents < 0
+                      ? <Badge color={p.paid ? 'green' : 'amber'}>{p.paid ? 'received' : 'expected'}</Badge>
+                      : <Badge color={p.paid ? 'green' : 'amber'}>{p.paid ? 'paid' : 'upcoming'}</Badge>}
+                  </div>
                   <div className="text-xs text-slate-500">{longDate(p.date)}</div>
                 </button>
-                <span className="text-sm font-semibold text-rose-600">−{formatCents(p.amount_cents)}</span>
+                <span className={`text-sm font-semibold ${p.amount_cents < 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{outflow(p.amount_cents)}</span>
                 <button className="text-xs text-red-600" onClick={() => window.confirm(`Delete ${p.name}?`) && remove.mutate(p.id)}>Delete</button>
               </li>
             ))}
@@ -195,7 +205,12 @@ function PlannedForm({ planned, onDone }: { planned?: PlannedExpense; onDone: ()
       <div className="space-y-3">
         <Field label="What"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Korea flights" autoFocus /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount ($)"><input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <Field label="Amount ($)" hint="Negative = money in (gift, refund, cash on hand)">
+            <div className="flex gap-2">
+              <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="-500 for a gift" />
+              <SignToggle value={amount} onChange={setAmount} />
+            </div>
+          </Field>
           <Field label="When"><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </div>
         <Field label="Category">
